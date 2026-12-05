@@ -1,4 +1,15 @@
+stages:
+  - test
+  - deploy
+
+test:
+  stage: test
+  image: eclipse-temurin:25-jdk
+  script:
+    - ./gradlew test
+
 deploy:
+  stage: deploy
   image: alpine:latest
   resource_group: production
   before_script:

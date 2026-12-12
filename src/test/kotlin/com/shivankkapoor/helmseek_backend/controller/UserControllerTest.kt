@@ -163,6 +163,18 @@ class UserControllerTest {
     }
 
     @Test
+    fun `updateConfig with invalid design returns 400`() {
+        val bad = validConfig.replace("\"themeMode\"", "\"design\": \"neon\", \"themeMode\"")
+        mockMvc.perform(
+            post("/user/config")
+                .cookie(Cookie("helmseek_session", sessionId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(bad)
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `updateConfig with invalid themeMode returns 400`() {
         val bad = validConfig.replace("\"dark\"", "\"invalid\"")
         mockMvc.perform(

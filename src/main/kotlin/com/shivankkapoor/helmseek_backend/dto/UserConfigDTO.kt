@@ -13,6 +13,13 @@ data class UserConfigDTO(
     @field:Pattern(regexp = "light|dark")
     val themeMode: String,
 
+    // The nullable settings below are left unchanged when a POST omits them, so a page from before
+    // they existed does not reset them.
+    val themeAuto: Boolean? = null,
+
+    @field:Pattern(regexp = "classic|swiss|brutal|material")
+    val design: String? = null,
+
     @field:Pattern(regexp = "#[0-9a-fA-F]{6},#[0-9a-fA-F]{6}")
     val selectedColor: String,
 
@@ -26,6 +33,8 @@ data class UserConfigDTO(
     val heroClockFormat: String,
 
     val heroShowSeconds: Boolean,
+
+    val heroShowRuler: Boolean? = null,
 
     @field:Size(max = 50)
     val heroGreetingName: String,

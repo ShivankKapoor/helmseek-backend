@@ -14,6 +14,12 @@ CREATE TABLE IF NOT EXISTS users (
     -- Theme
     theme_mode      TEXT        NOT NULL DEFAULT 'light'
     CHECK (theme_mode IN ('light', 'dark')),
+    -- Follow sunrise and sunset; theme_mode then keeps the last manual choice
+    theme_auto      BOOLEAN     NOT NULL DEFAULT false,
+
+    -- Design language
+    design          TEXT        NOT NULL DEFAULT 'classic'
+    CHECK (design IN ('classic', 'swiss', 'brutal', 'material')),
 
     -- Color
     selected_color  TEXT        NOT NULL DEFAULT '#1a73e8,#155ab6',
@@ -25,6 +31,7 @@ CREATE TABLE IF NOT EXISTS users (
     hero_clock_format   TEXT    NOT NULL DEFAULT '12h'
     CHECK (hero_clock_format IN ('12h', '24h')),
     hero_show_seconds   BOOLEAN NOT NULL DEFAULT false,
+    hero_show_ruler     BOOLEAN NOT NULL DEFAULT false,
     hero_greeting_name  TEXT    NOT NULL DEFAULT ''
     CHECK (char_length(hero_greeting_name) <= 30),
 

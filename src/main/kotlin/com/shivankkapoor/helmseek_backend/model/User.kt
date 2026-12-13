@@ -33,6 +33,12 @@ class User(
     @Column(name = "theme_mode", nullable = false)
     var themeMode: String = "light",
 
+    @Column(name = "theme_auto", nullable = false)
+    var themeAuto: Boolean = false,
+
+    @Column(name = "design", nullable = false)
+    var design: String = "classic",
+
     @Column(name = "selected_color", nullable = false)
     var selectedColor: String = "#1a73e8,#155ab6",
 
@@ -48,6 +54,9 @@ class User(
 
     @Column(name = "hero_show_seconds", nullable = false)
     var heroShowSeconds: Boolean = false,
+
+    @Column(name = "hero_show_ruler", nullable = false)
+    var heroShowRuler: Boolean = false,
 
     @Column(name = "hero_greeting_name", nullable = false)
     var heroGreetingName: String = "",

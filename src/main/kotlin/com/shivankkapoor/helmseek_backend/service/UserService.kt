@@ -94,11 +94,14 @@ class UserException(message: String) : RuntimeException(message)
 private fun User.toConfigDTO() = UserConfigDTO(
     username = username,
     themeMode = themeMode,
+    themeAuto = themeAuto,
+    design = design,
     selectedColor = selectedColor,
     heroEnabled = heroEnabled,
     heroMode = heroMode,
     heroClockFormat = heroClockFormat,
     heroShowSeconds = heroShowSeconds,
+    heroShowRuler = heroShowRuler,
     heroGreetingName = heroGreetingName,
     weatherEnabled = weatherEnabled,
     weatherZip = weatherZip,
@@ -122,11 +125,14 @@ private fun User.toConfigDTO() = UserConfigDTO(
 
 private fun User.applyConfig(dto: UserConfigDTO) {
     themeMode = dto.themeMode
+    dto.themeAuto?.let { themeAuto = it }
+    dto.design?.let { design = it }
     selectedColor = dto.selectedColor
     heroEnabled = dto.heroEnabled
     heroMode = dto.heroMode
     heroClockFormat = dto.heroClockFormat
     heroShowSeconds = dto.heroShowSeconds
+    dto.heroShowRuler?.let { heroShowRuler = it }
     heroGreetingName = dto.heroGreetingName
     weatherEnabled = dto.weatherEnabled
     weatherZip = dto.weatherZip

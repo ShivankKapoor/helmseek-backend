@@ -179,6 +179,32 @@ class UserServiceTest {
         verify(interactionService, never()).recordUpdateConfig(any(), any())
     }
 
+    @Test
+    fun `updateConfig applies design, auto theme and ruler`() {
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        val dto = validDto.copy(design = "swiss", themeAuto = true, heroShowRuler = true)
+
+        userService.updateConfig(sessionId, dto, ip)
+
+        assert(testUser.design == "swiss")
+        assert(testUser.themeAuto)
+        assert(testUser.heroShowRuler)
+    }
+
+    @Test
+    fun `updateConfig keeps design, auto theme and ruler when they are omitted`() {
+        testUser.design = "brutal"
+        testUser.themeAuto = true
+        testUser.heroShowRuler = true
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+
+        userService.updateConfig(sessionId, validDto, ip)
+
+        assert(testUser.design == "brutal")
+        assert(testUser.themeAuto)
+        assert(testUser.heroShowRuler)
+    }
+
     // ── updateWeather ─────────────────────────────────────────────────────────
 
     @Test

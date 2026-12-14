@@ -170,6 +170,52 @@ class UserServiceTest {
     }
 
     @Test
+    fun `updateConfig saves a folder of links as sent`() {
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        val links = folder(link("https://google.com"), link("http://example.com"))
+
+        userService.updateConfig(sessionId, validDto.copy(quickLinks = links), ip)
+
+        assert(testUser.quickLinks == links)
+        verify(userRepository).save(testUser)
+    }
+
+    @Test
+    fun `updateConfig accepts an empty folder and a full one`() {
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        val full = folder(*Array(12) { link("https://example.com/$it") })
+
+        userService.updateConfig(sessionId, validDto.copy(quickLinks = folder()), ip)
+        userService.updateConfig(sessionId, validDto.copy(quickLinks = full), ip)
+
+        verify(userRepository, times(2)).save(testUser)
+    }
+
+    @Test
+    fun `updateConfig rejects invalid folders`() {
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        val invalid = listOf(
+            folder(link("javascript:alert(1)")),
+            folder(*Array(13) { link("https://example.com/$it") }),
+            folder("""{"type":"folder","children":[]}"""),
+            """[{"type":"folder"}]""",
+            """[{"type":"folder","url":"javascript:alert(1)","children":[]}]""",
+            """[{"type":"other","url":"https://google.com"}]""",
+            """[{"url":"https://google.com","children":[]}]"""
+        )
+
+        invalid.forEach {
+            assertThrows<UserException>(it) { userService.updateConfig(sessionId, validDto.copy(quickLinks = it), ip) }
+        }
+        verify(userRepository, never()).save(any<User>())
+    }
+
+    private fun link(url: String) = """{"text":"x","url":"$url"}"""
+
+    private fun folder(vararg children: String) =
+        """[{"type":"folder","text":"Work","children":[${children.joinToString(",")}]}]"""
+
+    @Test
     fun `updateConfig does not record interaction on failure`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
         val dto = validDto.copy(quickLinks = "not-json")

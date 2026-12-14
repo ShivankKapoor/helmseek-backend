@@ -60,7 +60,7 @@ data class UserConfigDTO(
     // Quick links
     val quickLinksEnabled: Boolean,
 
-    @field:Size(max = 5000)
+    @field:Size(max = 30000)
     val quickLinks: String,
 
     // Message of the Day

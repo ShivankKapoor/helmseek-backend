@@ -153,6 +153,19 @@ class UserControllerTest {
     }
 
     @Test
+    fun `updateConfig takes quick links up to 30000 characters and no more`() {
+        listOf(30000 to status().isOk, 30001 to status().isBadRequest).forEach { (length, expected) ->
+            mockMvc.perform(
+                post("/user/config")
+                    .cookie(Cookie("helmseek_session", sessionId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(validConfig.replace("\"[]\"", "\"${"a".repeat(length)}\""))
+            )
+                .andExpect(expected)
+        }
+    }
+
+    @Test
     fun `updateConfig without auth returns 401`() {
         mockMvc.perform(
             post("/user/config")

@@ -22,6 +22,7 @@ class UserService(
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(UserService::class.java)
+        private const val MAX_FOLDER_LINKS = 12
     }
 
     fun getConfig(sessionId: String, ip: String): UserConfigDTO {
@@ -41,9 +42,9 @@ class UserService(
             log.warn("Invalid quick links JSON for username={}", user.username)
             throw UserException("Invalid quick links JSON")
         }
-        if (links.any { !it.url.startsWith("https://") && !it.url.startsWith("http://") }) {
-            log.warn("Invalid URL in quick links for username={}", user.username)
-            throw UserException("Invalid URL in quick links")
+        if (!links.all { isLink(it) || isFolder(it) }) {
+            log.warn("Invalid quick link or folder for username={}", user.username)
+            throw UserException("Invalid quick link or folder")
         }
         user.applyConfig(dto)
         userRepository.save(user)
@@ -80,6 +81,17 @@ class UserService(
         userRepository.save(user)
         log.info("Quote unhidden for username={}", user.username)
         interactionService.recordUnhideQuote(user = user.id!!, ip = ip)
+    }
+
+    private fun isLink(link: QuickLink): Boolean =
+        link.type == null && link.children == null &&
+            (link.url.startsWith("https://") || link.url.startsWith("http://"))
+
+    /** Folders hold links only, so they cannot be nested. */
+    private fun isFolder(folder: QuickLink): Boolean {
+        val children = folder.children ?: return false
+        return folder.type == "folder" && folder.url.isEmpty() &&
+            children.size <= MAX_FOLDER_LINKS && children.all { isLink(it) }
     }
 
     private fun parseQuickLinks(json: String): List<QuickLink>? = try {

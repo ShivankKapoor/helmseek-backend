@@ -7,6 +7,10 @@ test:
   image: eclipse-temurin:25-jdk
   script:
     - ./gradlew test
+  rules:
+    # Every merge request, and the default branch before it deploys.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 deploy:
   stage: deploy

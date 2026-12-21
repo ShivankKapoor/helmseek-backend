@@ -210,6 +210,27 @@ class UserServiceTest {
         verify(userRepository, never()).save(any<User>())
     }
 
+    @Test
+    fun `updateConfig accepts quick links as the frontend's bookmark import saves them`() {
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        // Copied from what the importer sends for a Firefox export: entity-decoded, accented, emoji
+        // and non-Latin names, escaped addresses, a folder made on the import screen, and an empty one.
+        val imported = """
+            [{"id":"ql_1","text":"Recipes & Food","corner":"top-left","enabled":true,"type":"folder","url":"","order":0,
+              "children":[{"id":"ql_2","text":"Crème brûlée 🍮","url":"https://cooking.example.com/cr%C3%A8me-br%C3%BBl%C3%A9e"},
+                          {"id":"ql_3","text":"ラーメン","url":"https://cooking.example.com/ramen"}]},
+             {"id":"ql_4","text":"Code","type":"folder","url":"","corner":"top-right","enabled":true,"order":1,
+              "children":[{"id":"ql_5","text":"GitHub & friends","url":"https://github.com/"}]},
+             {"id":"ql_6","text":"News","corner":"bottom-left","enabled":true,"url":"https://news.example.com/?a=1&b=2","order":2},
+             {"id":"ql_7","text":"New folder","type":"folder","url":"","corner":"top-right","enabled":true,"order":3,"children":[]}]
+        """.trimIndent()
+
+        userService.updateConfig(sessionId, validDto.copy(quickLinks = imported), ip)
+
+        assert(testUser.quickLinks == imported)
+        verify(userRepository).save(testUser)
+    }
+
     private fun link(url: String) = """{"text":"x","url":"$url"}"""
 
     private fun folder(vararg children: String) =

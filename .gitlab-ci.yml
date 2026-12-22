@@ -5,6 +5,16 @@ stages:
 test:
   stage: test
   image: eclipse-temurin:25-jdk
+  # A throwaway database for UserRepositoryDatabaseTest, which is skipped without one.
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: helm
+    POSTGRES_PASSWORD: test
+    TEST_DB_URL: jdbc:postgresql://postgres:5432/helm
+    TEST_DB_USERNAME: postgres
+    TEST_DB_PASSWORD: test
   script:
     - ./gradlew test
   rules:

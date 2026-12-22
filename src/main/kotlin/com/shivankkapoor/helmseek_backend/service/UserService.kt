@@ -1,5 +1,6 @@
 package com.shivankkapoor.helmseek_backend.service
 
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.readValue
 import com.shivankkapoor.helmseek_backend.dto.QuickLink
@@ -48,7 +49,7 @@ class UserService(
             log.warn("Invalid font family for username={}", user.username)
             throw UserException("Invalid font family")
         }
-        val links = parseQuickLinks(dto.quickLinks) ?: run {
+        val links = parseQuickLinks(dto.quickLinks)?.takeIf { isStorable(objectMapper.readTree(dto.quickLinks)) } ?: run {
             log.warn("Invalid quick links JSON for username={}", user.username)
             throw UserException("Invalid quick links JSON")
         }
@@ -109,6 +110,15 @@ class UserService(
         return folder.type == "folder" && folder.url.isEmpty() &&
             children.size <= MAX_FOLDER_LINKS && children.all { isLink(it) }
     }
+
+    /** jsonb refuses a null character and half of a surrogate pair, in any name or value. */
+    private fun isStorable(node: JsonNode): Boolean = when {
+        node.isString -> isStorable(node.stringValue())
+        node.isObject -> node.propertyNames().all { isStorable(it) } && node.all { isStorable(it) }
+        else -> node.all { isStorable(it) }
+    }
+
+    private fun isStorable(text: String): Boolean = '\u0000' !in text && Charsets.UTF_8.newEncoder().canEncode(text)
 
     private fun parseQuickLinks(json: String): List<QuickLink>? = try {
         objectMapper.readValue<List<QuickLink>>(json)

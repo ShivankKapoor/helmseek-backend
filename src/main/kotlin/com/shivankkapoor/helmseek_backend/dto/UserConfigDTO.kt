@@ -76,5 +76,9 @@ data class UserConfigDTO(
     val cachedWindSpeed: Double? = null,
     val cachedWeatherDescription: String? = null,
     val cachedIsDay: Boolean? = null,
-    val lastWeatherUpdate: OffsetDateTime? = null
+    val lastWeatherUpdate: OffsetDateTime? = null,
+
+    // The version of the settings this is, or on a POST the version the changes were made to.
+    // A POST without one is accepted, for pages from before versions.
+    val configVersion: Long? = null
 )

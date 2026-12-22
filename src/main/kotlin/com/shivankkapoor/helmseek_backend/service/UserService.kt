@@ -10,6 +10,7 @@ import com.shivankkapoor.helmseek_backend.model.User
 import com.shivankkapoor.helmseek_backend.repository.UserRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.OffsetDateTime
 
 @Service
@@ -32,7 +33,16 @@ class UserService(
         return user.toConfigDTO()
     }
 
-    fun updateConfig(sessionId: String, dto: UserConfigDTO, ip: String) {
+    /** The settings as stored now, to send back with a refused save. */
+    fun currentConfig(sessionId: String, ip: String): UserConfigDTO =
+        authService.resolveUser(sessionId, ip).toConfigDTO()
+
+    /**
+     * Saves the settings and returns their new version. In one transaction, so the row is compared
+     * with what was read for this save.
+     */
+    @Transactional
+    fun updateConfig(sessionId: String, dto: UserConfigDTO, ip: String): Long? {
         val user = authService.resolveUser(sessionId, ip)
         if (dto.fontFamily !in FontOptions.ALLOWED_FONTS) {
             log.warn("Invalid font family for username={}", user.username)
@@ -46,22 +56,30 @@ class UserService(
             log.warn("Invalid quick link or folder for username={}", user.username)
             throw UserException("Invalid quick link or folder")
         }
+        if (dto.configVersion != null && dto.configVersion != user.configVersion) {
+            log.info("Stale config save for username={}", user.username)
+            throw ConfigConflictException()
+        }
         user.applyConfig(dto)
-        userRepository.save(user)
+        // Flushed so the new version is known, and a save that got in first is noticed here.
+        val saved = userRepository.saveAndFlush(user)
         log.info("Config updated for username={}", user.username)
         interactionService.recordUpdateConfig(user = user.id!!, ip = ip)
+        return saved.configVersion
     }
 
     fun updateWeather(sessionId: String, dto: WeatherCacheRequestDTO, ip: String) {
         val user = authService.resolveUser(sessionId, ip)
-        user.cachedTemperature = dto.cachedTemperature
-        user.cachedWeatherCode = dto.cachedWeatherCode
-        user.cachedWindDirection = dto.cachedWindDirection
-        user.cachedWindSpeed = dto.cachedWindSpeed
-        user.cachedWeatherDescription = dto.cachedWeatherDescription
-        user.cachedIsDay = dto.cachedIsDay
-        user.lastWeatherUpdate = OffsetDateTime.now()
-        userRepository.save(user)
+        userRepository.updateWeather(
+            id = user.id!!,
+            temperature = dto.cachedTemperature,
+            weatherCode = dto.cachedWeatherCode,
+            windDirection = dto.cachedWindDirection,
+            windSpeed = dto.cachedWindSpeed,
+            description = dto.cachedWeatherDescription,
+            isDay = dto.cachedIsDay,
+            updatedAt = OffsetDateTime.now()
+        )
         log.debug("Weather updated for username={}", user.username)
         interactionService.recordUpdateWeather(user = user.id!!, ip = ip)
         weatherHistoryService.recordWeatherHistory(user,dto)
@@ -69,16 +87,14 @@ class UserService(
 
     fun hideQuote(sessionId: String, ip: String) {
         val user = authService.resolveUser(sessionId, ip)
-        user.hideQuote = true
-        userRepository.save(user)
+        userRepository.setHideQuote(user.id!!, true)
         log.info("Quote hidden for username={}", user.username)
         interactionService.recordHideQuote(user = user.id!!, ip = ip)
     }
 
     fun unhideQuote(sessionId: String, ip: String) {
         val user = authService.resolveUser(sessionId, ip)
-        user.hideQuote = false
-        userRepository.save(user)
+        userRepository.setHideQuote(user.id!!, false)
         log.info("Quote unhidden for username={}", user.username)
         interactionService.recordUnhideQuote(user = user.id!!, ip = ip)
     }
@@ -102,6 +118,9 @@ class UserService(
 }
 
 class UserException(message: String) : RuntimeException(message)
+
+/** The settings were saved elsewhere since the version the changes were made to. */
+class ConfigConflictException : RuntimeException("Config has changed since it was loaded")
 
 private fun User.toConfigDTO() = UserConfigDTO(
     username = username,
@@ -132,7 +151,8 @@ private fun User.toConfigDTO() = UserConfigDTO(
     cachedIsDay = cachedIsDay,
     lastWeatherUpdate = lastWeatherUpdate,
     motdEnabled = motdEnabled,
-    hideQuote = hideQuote
+    hideQuote = hideQuote,
+    configVersion = configVersion
 )
 
 private fun User.applyConfig(dto: UserConfigDTO) {

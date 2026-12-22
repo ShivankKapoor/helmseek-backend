@@ -137,6 +137,9 @@ There is no registration endpoint — accounts are created in aldrop.
 
 ## Tests
 
+Some tests need a PostgreSQL to run against, and are skipped unless `TEST_DB_URL`,
+`TEST_DB_USERNAME` and `TEST_DB_PASSWORD` point to one. Use a throwaway database, never a real one.
+
 ```bash
 ./gradlew test
 ```

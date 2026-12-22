@@ -10,6 +10,23 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # A throwaway database for UserRepositoryDatabaseTest, which is skipped without one.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: helm
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+
+    env:
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/helm
+      TEST_DB_USERNAME: postgres
+      TEST_DB_PASSWORD: test
+
     steps:
       - uses: actions/checkout@v7
 

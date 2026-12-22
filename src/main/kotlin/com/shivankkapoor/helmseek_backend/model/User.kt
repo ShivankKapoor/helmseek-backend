@@ -7,7 +7,9 @@ import jakarta.persistence.Table
 import jakarta.persistence.Version
 import org.hibernate.annotations.DynamicUpdate
 import org.hibernate.annotations.Generated
+import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.generator.EventType
+import org.hibernate.type.SqlTypes
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -88,6 +90,8 @@ class User(
     @Column(name = "quick_links_enabled", nullable = false)
     var quickLinksEnabled: Boolean = false,
 
+    // Held as the JSON text itself. Mapping it to QuickLink would drop the fields that class leaves out.
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "quick_links", nullable = false)
     var quickLinks: String = "[]",
 

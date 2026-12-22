@@ -232,6 +232,21 @@ class UserServiceTest {
         verify(userRepository).saveAndFlush(testUser)
     }
 
+    @Test
+    fun `updateConfig rejects text the database cannot hold`() {
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        // Escaped as they arrive from the browser: a null character, and half an emoji, also in fields QuickLink lacks.
+        listOf("a\\u0000b", "a\\ud83c", "\\udf6e").forEach { bad ->
+            val inValue = """[{"url":"https://google.com","text":"$bad"}]"""
+            val inName = """[{"url":"https://google.com","$bad":1}]"""
+
+            listOf(inValue, inName).forEach {
+                assertThrows<UserException>(it) { userService.updateConfig(sessionId, validDto.copy(quickLinks = it), ip) }
+            }
+        }
+        verify(userRepository, never()).saveAndFlush(any<User>())
+    }
+
     private fun link(url: String) = """{"text":"x","url":"$url"}"""
 
     private fun folder(vararg children: String) =

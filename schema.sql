@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS users (
     motd_enabled        BOOLEAN NOT NULL DEFAULT false,
     hide_quote          BOOLEAN NOT NULL DEFAULT false,
 
+    -- Counts settings saves, so a save made from an out-of-date copy can be refused
+    config_version      BIGINT  NOT NULL DEFAULT 0,
+
     -- Quick links (variable-length array of objects — stored as JSONB)
     quick_links_enabled BOOLEAN NOT NULL DEFAULT false,
     quick_links         TEXT    NOT NULL DEFAULT '[]',

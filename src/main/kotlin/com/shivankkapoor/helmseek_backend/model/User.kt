@@ -4,6 +4,8 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.persistence.Version
+import org.hibernate.annotations.DynamicUpdate
 import org.hibernate.annotations.Generated
 import org.hibernate.generator.EventType
 import java.time.OffsetDateTime
@@ -11,6 +13,8 @@ import java.util.UUID
 
 @Entity
 @Table(name = "users")
+// Writes only the columns that changed, so a settings save leaves newer weather and quote state alone.
+@DynamicUpdate
 class User(
 
     // Assigned by aldrop, not the database — helmseek rows are provisioned on first login
@@ -116,5 +120,10 @@ class User(
     var motdEnabled: Boolean = false,
 
     @Column(name = "hide_quote", nullable = false)
-    var hideQuote: Boolean = false
+    var hideQuote: Boolean = false,
+
+    // Bumped by Hibernate on each settings save. Null only until the row is first inserted.
+    @Version
+    @Column(name = "config_version", nullable = false)
+    var configVersion: Long? = null
 )

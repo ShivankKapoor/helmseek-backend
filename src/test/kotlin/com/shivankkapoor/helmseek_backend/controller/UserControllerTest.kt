@@ -5,6 +5,7 @@ import com.shivankkapoor.helmseek_backend.dto.UserConfigDTO
 import com.shivankkapoor.helmseek_backend.filter.RateLimitFilter
 import com.shivankkapoor.helmseek_backend.service.AuthException
 import com.shivankkapoor.helmseek_backend.service.AuthService
+import com.shivankkapoor.helmseek_backend.service.ConfigConflictException
 import com.shivankkapoor.helmseek_backend.service.IpService
 import com.shivankkapoor.helmseek_backend.service.UserException
 import com.shivankkapoor.helmseek_backend.service.UserService
@@ -12,6 +13,7 @@ import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.dao.OptimisticLockingFailureException
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
@@ -150,6 +152,39 @@ class UserControllerTest {
                 .content(validConfig)
         )
             .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `updateConfig returns the new version`() {
+        whenever(userService.updateConfig(eq(sessionId), any(), any())).thenReturn(5L)
+
+        mockMvc.perform(
+            post("/user/config")
+                .cookie(Cookie("helmseek_session", sessionId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validConfig)
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.configVersion").value(5))
+    }
+
+    @Test
+    fun `updateConfig returns 409 with the current config when the save is out of date`() {
+        whenever(userService.currentConfig(eq(sessionId), any())).thenReturn(testConfigDTO.copy(configVersion = 9))
+
+        listOf(ConfigConflictException(), OptimisticLockingFailureException("raced")).forEach { failure ->
+            whenever(userService.updateConfig(eq(sessionId), any(), any())).thenAnswer { throw failure }
+
+            mockMvc.perform(
+                post("/user/config")
+                    .cookie(Cookie("helmseek_session", sessionId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(validConfig)
+            )
+                .andExpect(status().isConflict)
+                .andExpect(jsonPath("$.configVersion").value(9))
+                .andExpect(jsonPath("$.themeMode").value("light"))
+        }
     }
 
     @Test

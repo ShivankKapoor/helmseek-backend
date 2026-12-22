@@ -4,6 +4,7 @@ import com.shivankkapoor.helmseek_backend.dto.UserConfigDTO
 import com.shivankkapoor.helmseek_backend.dto.request.WeatherCacheRequestDTO
 import com.shivankkapoor.helmseek_backend.model.User
 import com.shivankkapoor.helmseek_backend.repository.UserRepository
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.*
@@ -56,6 +57,11 @@ class UserServiceTest {
         cachedIsDay = true
     )
 
+    @BeforeEach
+    fun setup() {
+        whenever(userRepository.saveAndFlush(any<User>())).thenReturn(testUser)
+    }
+
     // ── getConfig ─────────────────────────────────────────────────────────────
 
     @Test
@@ -89,17 +95,15 @@ class UserServiceTest {
     @Test
     fun `updateConfig saves user`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.updateConfig(sessionId, validDto, ip)
 
-        verify(userRepository).save(testUser)
+        verify(userRepository).saveAndFlush(testUser)
     }
 
     @Test
     fun `updateConfig applies config fields to user`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.updateConfig(sessionId, validDto, ip)
 
@@ -109,7 +113,6 @@ class UserServiceTest {
     @Test
     fun `updateConfig records update config interaction`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.updateConfig(sessionId, validDto, ip)
 
@@ -150,23 +153,21 @@ class UserServiceTest {
     @Test
     fun `updateConfig with http url succeeds`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
         val dto = validDto.copy(quickLinks = """[{"label":"Google","url":"http://google.com"}]""")
 
         userService.updateConfig(sessionId, dto, ip)
 
-        verify(userRepository).save(testUser)
+        verify(userRepository).saveAndFlush(testUser)
     }
 
     @Test
     fun `updateConfig with https url succeeds`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
         val dto = validDto.copy(quickLinks = """[{"label":"Google","url":"https://google.com"}]""")
 
         userService.updateConfig(sessionId, dto, ip)
 
-        verify(userRepository).save(testUser)
+        verify(userRepository).saveAndFlush(testUser)
     }
 
     @Test
@@ -177,7 +178,7 @@ class UserServiceTest {
         userService.updateConfig(sessionId, validDto.copy(quickLinks = links), ip)
 
         assert(testUser.quickLinks == links)
-        verify(userRepository).save(testUser)
+        verify(userRepository).saveAndFlush(testUser)
     }
 
     @Test
@@ -188,7 +189,7 @@ class UserServiceTest {
         userService.updateConfig(sessionId, validDto.copy(quickLinks = folder()), ip)
         userService.updateConfig(sessionId, validDto.copy(quickLinks = full), ip)
 
-        verify(userRepository, times(2)).save(testUser)
+        verify(userRepository, times(2)).saveAndFlush(testUser)
     }
 
     @Test
@@ -207,7 +208,7 @@ class UserServiceTest {
         invalid.forEach {
             assertThrows<UserException>(it) { userService.updateConfig(sessionId, validDto.copy(quickLinks = it), ip) }
         }
-        verify(userRepository, never()).save(any<User>())
+        verify(userRepository, never()).saveAndFlush(any<User>())
     }
 
     @Test
@@ -228,7 +229,7 @@ class UserServiceTest {
         userService.updateConfig(sessionId, validDto.copy(quickLinks = imported), ip)
 
         assert(testUser.quickLinks == imported)
-        verify(userRepository).save(testUser)
+        verify(userRepository).saveAndFlush(testUser)
     }
 
     private fun link(url: String) = """{"text":"x","url":"$url"}"""
@@ -272,29 +273,62 @@ class UserServiceTest {
         assert(testUser.heroShowRuler)
     }
 
+    // ── versions ──────────────────────────────────────────────────────────────
+
+    @Test
+    fun `updateConfig accepts the version it has and returns the new one`() {
+        testUser.configVersion = 4
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+        whenever(userRepository.saveAndFlush(any<User>())).thenAnswer { testUser.apply { configVersion = 5 } }
+
+        assert(userService.updateConfig(sessionId, validDto.copy(configVersion = 4), ip) == 5L)
+    }
+
+    @Test
+    fun `updateConfig refuses an out-of-date version and changes nothing`() {
+        testUser.configVersion = 4
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+
+        assertThrows<ConfigConflictException> { userService.updateConfig(sessionId, validDto.copy(configVersion = 3), ip) }
+
+        assert(testUser.themeMode == "light")
+        verify(userRepository, never()).saveAndFlush(any<User>())
+    }
+
+    @Test
+    fun `updateConfig accepts a save without a version`() {
+        testUser.configVersion = 4
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+
+        userService.updateConfig(sessionId, validDto, ip)
+
+        verify(userRepository).saveAndFlush(testUser)
+    }
+
+    @Test
+    fun `getConfig includes the version`() {
+        testUser.configVersion = 7
+        whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
+
+        assert(userService.getConfig(sessionId, ip).configVersion == 7L)
+    }
+
     // ── updateWeather ─────────────────────────────────────────────────────────
 
     @Test
-    fun `updateWeather saves all weather fields`() {
+    fun `updateWeather updates only the weather columns`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.updateWeather(sessionId, validWeatherDto, ip)
 
-        assert(testUser.cachedTemperature == 72)
-        assert(testUser.cachedWeatherCode == 1)
-        assert(testUser.cachedWindDirection == 180)
-        assert(testUser.cachedWindSpeed == 12.5)
-        assert(testUser.cachedWeatherDescription == "Partly cloudy")
-        assert(testUser.cachedIsDay == true)
-        assert(testUser.lastWeatherUpdate != null)
-        verify(userRepository).save(testUser)
+        verify(userRepository).updateWeather(eq(userId), eq(72), eq(1), eq(180), eq(12.5), eq("Partly cloudy"), eq(true), any())
+        verify(userRepository, never()).save(any<User>())
+        verify(userRepository, never()).saveAndFlush(any<User>())
     }
 
     @Test
     fun `updateWeather records update weather interaction`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.updateWeather(sessionId, validWeatherDto, ip)
 
@@ -311,7 +345,6 @@ class UserServiceTest {
     @Test
     fun `updateWeather records weather history`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.updateWeather(sessionId, validWeatherDto, ip)
 
@@ -328,20 +361,18 @@ class UserServiceTest {
     }
 
     @Test
-    fun `hideQuote sets hideQuote flag and saves user`() {
+    fun `hideQuote updates only the quote flag`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.hideQuote(sessionId, ip)
 
-        assert(testUser.hideQuote)
-        verify(userRepository).save(testUser)
+        verify(userRepository).setHideQuote(userId, true)
+        verify(userRepository, never()).save(any<User>())
     }
 
     @Test
     fun `hideQuote records hide quote interaction`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.hideQuote(sessionId, ip)
 
@@ -356,21 +387,18 @@ class UserServiceTest {
     }
 
     @Test
-    fun `unhideQuote clears hideQuote flag and saves user`() {
-        testUser.hideQuote = true
+    fun `unhideQuote updates only the quote flag`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.unhideQuote(sessionId, ip)
 
-        assert(!testUser.hideQuote)
-        verify(userRepository).save(testUser)
+        verify(userRepository).setHideQuote(userId, false)
+        verify(userRepository, never()).save(any<User>())
     }
 
     @Test
     fun `unhideQuote records unhide quote interaction`() {
         whenever(authService.resolveUser(sessionId, ip)).thenReturn(testUser)
-        whenever(userRepository.save(any<User>())).thenReturn(testUser)
 
         userService.unhideQuote(sessionId, ip)
 

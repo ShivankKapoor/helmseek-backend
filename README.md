@@ -37,7 +37,8 @@ read the stored copy instead of each one spending quota against that API.
 
 ### Quotes
 
-Quotes come from an external quote service (`QUOTE_SERVICE_URL`). A user can hide the current
+Quotes come from an external quote service (`QUOTE_SERVICE_URL`). A fetched quote is cached
+in-process for 15 minutes, so a new quote upstream can take that long to appear. A user can hide the current
 one, and `QuoteHideResetJob` unhides every user's quote nightly at 00:30 America/Chicago, so
 hiding lasts for the day rather than forever. If the quote service is unset or unreachable, the
 API returns a placeholder rather than failing the request.

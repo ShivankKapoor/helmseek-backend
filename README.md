@@ -56,7 +56,7 @@ so the API keeps working without them.
 
 ## Stack
 
-- **Kotlin 2.3** + **Spring Boot 4.0**
+- **Kotlin 2.4** + **Spring Boot 4.2**
 - **Java 25** with virtual threads (`spring.threads.virtual.enabled=true`)
 - **PostgreSQL** — schema in `schema.sql`
 - **[aldrop](https://github.com/ShivankKapoor/aldrop)** for authentication (see above)

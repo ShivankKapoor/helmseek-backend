@@ -19,10 +19,15 @@ RUN ./gradlew bootJar --no-daemon -x test
 # ─── Stage 2: Run ─────────────────────────────────────────────────────────────
 FROM docker.io/library/ibm-semeru-runtimes:open-25-jre-noble AS runner
 
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 
 COPY --from=builder /app/build/libs/*.jar app.jar
 
+USER app
 EXPOSE 7666
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/7666 && printf "GET /health HTTP/1.0\r\n\r\n" >&3 && head -n1 <&3 | grep -q " 200 "' || exit 1
 
 ENTRYPOINT ["java", "-Djdk.trackAllThreads=true", "-jar", "app.jar"]

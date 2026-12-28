@@ -1,9 +1,9 @@
 plugins {
-	kotlin("jvm") version "2.3.0"
-	kotlin("plugin.spring") version "2.3.0"
-	id("org.springframework.boot") version "4.1.2"
+	kotlin("jvm") version "2.4.21"
+	kotlin("plugin.spring") version "2.4.21"
+	id("org.springframework.boot") version "4.2.1"
 	id("io.spring.dependency-management") version "1.1.7"
-	kotlin("plugin.jpa") version "2.3.0"
+	kotlin("plugin.jpa") version "2.4.21"
 }
 
 group = "com.shivankkapoor"
@@ -29,7 +29,7 @@ dependencies {
 	developmentOnly("org.springframework.boot:spring-boot-devtools")
 	runtimeOnly("org.postgresql:postgresql")
 	implementation("com.bucket4j:bucket4j-core:8.10.1")
-	implementation("com.github.ben-manes.caffeine:caffeine:3.2.0")
+	implementation("com.github.ben-manes.caffeine:caffeine")
 	implementation("io.github.cdimascio:dotenv-kotlin:6.4.1")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
@@ -42,7 +42,7 @@ dependencies {
 
 kotlin {
 	compilerOptions {
-		freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
+		freeCompilerArgs.addAll("-Xjsr305=strict")
 	}
 }
 
